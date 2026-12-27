@@ -28,9 +28,11 @@ llm:
 # Set model_name to the Azure deployment name or the provider's model ID.
 agent_models: {}
 
-# Token reservations are estimated pessimistically before each call, so the
-# multi-analyst modes need headroom above what they actually consume.
+# Token reservations are estimated pessimistically before each call, so every
+# mode needs headroom above what it actually consumes.
 research_modes:
+  quick:
+    max_tokens: 60000
   standard:
     max_tokens: 150000
   deep:
