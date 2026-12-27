@@ -11,7 +11,7 @@ Parameters:
     Type: List<AWS::EC2::Subnet::Id>
     Description: Two subnets with an internet route. CloudFront VPC origins exclude use1-az3.
   CloudFrontPrefixListId:
-    Type: AWS::EC2::PrefixList::Id
+    Type: String
     Description: ID of com.amazonaws.global.cloudfront.origin-facing in this region.
   ImageUri:
     Type: String
