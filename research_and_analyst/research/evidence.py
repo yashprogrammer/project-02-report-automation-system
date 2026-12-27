@@ -17,7 +17,7 @@ INSTRUCTIONS = re.compile(
     re.IGNORECASE,
 )
 SECRET = re.compile(
-    r"\b(?:sk-(?:proj-)?[\w-]{16,}|tvly-(?:dev-)?[\w-]{12,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b",
+    r"\b(?:sk-(?:proj-)?[\w-]{16,}|tvly-(?:dev-)?[\w-]{12,}|gsk_[A-Za-z0-9]{20,}|(?:AKIA|ASIA)[A-Z0-9]{16})\b",
 )
 
 

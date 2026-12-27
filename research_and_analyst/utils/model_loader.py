@@ -11,7 +11,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langsmith import tracing_context
-from pydantic import BaseModel, SecretStr
+from pydantic import BaseModel, SecretStr, ValidationError
 
 from research_and_analyst.config.settings import (
     ModelCatalog,
@@ -270,6 +270,36 @@ def _provider_retry_delay(error: Exception) -> float | None:
         return 2.0
 
 
+def _rejected_tool_call(error: Exception) -> dict | None:
+    """Return details when the provider rejected a tool call that broke the schema."""
+    body = getattr(error, "body", None)
+    detail = body.get("error") if isinstance(body, dict) else None
+    if isinstance(detail, dict) and detail.get("code") == "tool_use_failed":
+        return detail
+    return None
+
+
+def _trim_to_limits(schema: type[T], generation: str | None) -> T | None:
+    """Recover a rejected tool call whose only faults are over-long lists or strings."""
+    try:
+        data = json.loads(generation or "")["arguments"]
+        for _ in range(3):
+            try:
+                return schema.model_validate(data)
+            except ValidationError as exc:
+                for problem in exc.errors():
+                    if problem["type"] not in {"too_long", "string_too_long"}:
+                        return None
+                    *parents, key = problem["loc"]
+                    target = data
+                    for part in parents:
+                        target = target[part]
+                    target[key] = target[key][: problem["ctx"]["max_length"]]
+    except (ValueError, KeyError, TypeError, IndexError):
+        return None
+    return None
+
+
 class ModelGateway:
     """Invoke structured LLM responses with budget checks, pacing and retry handling."""
 
@@ -300,6 +330,7 @@ class ModelGateway:
         data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         estimated_input = _input_size(system, data, schema)
         last_error: Exception | None = None
+        messages = [SystemMessage(content=system), HumanMessage(content=data)]
 
         for number, name in enumerate(attempts):
             profile = self.loader.catalog.llm[name]
@@ -330,7 +361,7 @@ class ModelGateway:
                         result = model.with_structured_output(
                             schema, include_raw=True
                         ).invoke(
-                            [SystemMessage(content=system), HumanMessage(content=data)],
+                            messages,
                             config=RunnableConfig(
                                 run_name=role,
                                 metadata={
@@ -349,7 +380,24 @@ class ModelGateway:
                     success = True
                     return parsed
                 except Exception as exc:
-                    if isinstance(exc, (ValueError, ModelOutputError, TimeoutError, ConnectionError)):
+                    rejected = _rejected_tool_call(exc)
+                    if rejected:
+                        trimmed = _trim_to_limits(
+                            schema, rejected.get("failed_generation")
+                        )
+                        if trimmed is not None:
+                            success = True
+                            return trimmed
+                        correction = str(rejected.get("message", ""))[:400]
+                        messages = [
+                            *messages[:2],
+                            HumanMessage(
+                                content=f"Your previous answer was rejected: {correction} "
+                                "Answer again and stay within every schema limit."
+                            ),
+                        ]
+                        delay = 0.0
+                    elif isinstance(exc, (ValueError, ModelOutputError, TimeoutError, ConnectionError)):
                         delay = 0.0
                     else:
                         delay = _provider_retry_delay(exc)
