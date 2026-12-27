@@ -1,0 +1,86 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # "Run workflow" on any branch deploys that branch
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt "pytest>=8.4,<9" "ruff>=0.13,<1"
+      - run: ruff check .
+      - run: python -m pytest -q
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci --no-audit --no-fund
+      - run: npm --prefix frontend run test
+      - run: npm --prefix frontend run build
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04-arm # matches the Fargate ARM64 task, so no emulation
+    permissions:
+      contents: read
+      id-token: write # Azure-style OIDC login: no long-lived AWS keys in GitHub
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      CLUSTER: ${{ vars.ECS_CLUSTER }}
+      SERVICE: ${{ vars.ECS_SERVICE }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push image
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Deploy to ECS
+        run: |
+          CURRENT=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+            --query 'services[?status==`ACTIVE`] | [0].taskDefinition' --output text 2>/dev/null || true)
+          if [ -z "$CURRENT" ] || [ "$CURRENT" = "None" ]; then
+            echo "::warning::ECS service not created yet. Image pushed; create infra/app.yaml next."
+            exit 0
+          fi
+          aws ecs describe-task-definition --task-definition "$CURRENT" --query taskDefinition \
+            | jq --arg image "$IMAGE" '.containerDefinitions[0].image = $image
+                | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                      .compatibilities, .registeredAt, .registeredBy)' > task.json
+          NEW=$(aws ecs register-task-definition --cli-input-json file://task.json \
+            --query taskDefinition.taskDefinitionArn --output text)
+          aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$NEW" > /dev/null
+          aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+          # The circuit breaker rolls back failed releases, which also ends in "stable".
+          RUNNING=$(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
+            --query 'services[0].taskDefinition' --output text)
+          test "$RUNNING" = "$NEW" || { echo "::error::Deployment rolled back to $RUNNING"; exit 1; }
+          echo "DEPLOYED=true" >> "$GITHUB_ENV"
+      - name: Smoke test the live URL
+        if: env.DEPLOYED == 'true'
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "${{ vars.APP_URL }}/ready"
