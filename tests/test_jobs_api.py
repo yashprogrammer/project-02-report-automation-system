@@ -658,3 +658,27 @@ def test_default_background_worker_resumes_after_app_restart(tmp_path, monkeypat
         ).content.startswith(b"%PDF")
 
     initialize_database(settings).kw["bind"].dispose()
+
+
+def test_public_url_origin_is_accepted_behind_a_tls_proxy(tmp_path):
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path,
+        report_dir=tmp_path,
+        public_url="https://research.example.com/",
+    )
+    app = create_app(settings, publisher=lambda _: None)
+    account = {"username": "proxied", "password": "long-enough-password-1"}
+    with TestClient(app) as client:
+        accepted = client.post(
+            "/api/v1/auth/register",
+            json=account,
+            headers={"origin": "https://research.example.com"},
+        )
+        blocked = client.post(
+            "/api/v1/auth/login",
+            json=account,
+            headers={"origin": "https://evil.example"},
+        )
+    assert accepted.status_code == 201
+    assert blocked.status_code == 403
