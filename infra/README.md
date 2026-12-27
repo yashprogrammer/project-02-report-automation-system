@@ -44,4 +44,5 @@ After that, every push to `main` tests, builds and deploys. To try a branch, ope
 - **Secrets changed?** Force a new deployment so the task reads them again.
 - **Cost.** Roughly $45 a month while running (load balancer, Fargate task, public IPv4), plus Groq usage.
 - **Teardown.** `./infra/destroy.sh`
+- **Rate limits** are per CloudFront edge address, so visitors behind one edge share them.
 - **Without a custom domain** CloudFront reaches the load balancer over HTTP inside the VPC.
