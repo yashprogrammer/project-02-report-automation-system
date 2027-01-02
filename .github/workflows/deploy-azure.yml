@@ -1,0 +1,76 @@
+name: CI/CD Azure
+
+on:
+  push:
+    branches: [main, deploy/azure]
+    paths-ignore: ["**.md", "deployment_guide/**"]
+  workflow_dispatch: # "Run workflow" on main or deploy/azure
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt "pytest>=8.4,<9" "ruff>=0.13,<1"
+      - run: ruff check .
+      - run: python -m pytest -q
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci --no-audit --no-fund
+      - run: npm --prefix frontend run test
+      - run: npm --prefix frontend run build
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC login: no Azure password or key is stored in GitHub
+    concurrency:
+      group: deploy-azure
+      cancel-in-progress: false
+    env:
+      GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      APP: ${{ vars.AZURE_CONTAINER_APP }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push image
+        run: |
+          az acr login --name "${{ vars.AZURE_ACR_NAME }}"
+          IMAGE=${{ vars.AZURE_ACR_NAME }}.azurecr.io/$APP:${{ github.sha }}
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      - name: Deploy to Container Apps
+        run: |
+          if ! az resource show -g "$GROUP" -n "$APP" --resource-type Microsoft.App/containerApps -o none 2>/dev/null; then
+            echo "::warning::Container app not created yet. Image pushed; deploy infra/azure/app.bicep next."
+            exit 0
+          fi
+          REVISION=$(az containerapp update -g "$GROUP" -n "$APP" --image "$IMAGE" \
+            --query properties.latestRevisionName -o tsv)
+          for attempt in $(seq 1 40); do
+            READY=$(az containerapp show -g "$GROUP" -n "$APP" --query properties.latestReadyRevisionName -o tsv)
+            if [ "$READY" = "$REVISION" ]; then echo "DEPLOYED=true" >> "$GITHUB_ENV"; exit 0; fi
+            sleep 10
+          done
+          # Container Apps keeps serving the previous revision when a new one never becomes ready.
+          echo "::error::Revision $REVISION did not become ready"; exit 1
+      - name: Smoke test the live URL
+        if: env.DEPLOYED == 'true'
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "${{ vars.AZURE_APP_URL }}/ready"
