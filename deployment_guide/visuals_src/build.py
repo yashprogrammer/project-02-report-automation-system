@@ -50,7 +50,8 @@ def main():
         "<title>Research Workbench: Azure concepts</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#fff;color:#13233f;max-width:760px;margin:0 auto;padding:24px}"
         "h1{background:#16315c;color:#fff;border-radius:12px;padding:18px;text-align:center;font-size:24px}"
         ".card{display:block;border:1px solid #c9d8f0;background:#f3f8ff;border-radius:12px;padding:14px 18px;margin:12px 0;text-decoration:none;color:inherit}"
-        ".card span{display:block;color:#51617d}</style></head><body><h1>Azure concepts, explained with our project</h1>" + cards + "</body></html>",
+        ".card span{display:block;color:#51617d}</style></head><body><h1>Azure concepts, explained with our project</h1>" + cards
+        + '<a class="card" href="architecture.html"><b>Architecture: local vs Azure</b><span>The whole project on one interactive diagram.</span></a></body></html>',
         encoding="utf-8",
     )
     print("built", len(PAGES), "pages")
