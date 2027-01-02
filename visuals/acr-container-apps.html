@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ACR + Container Apps · Research Workbench</title>
+<style>
+:root{color-scheme:light;--ink:#13233f;--soft:#51617d;--navy:#16315c;--blue:#1769d1;--red:#c62828;--green:#147a3d;--amber:#8a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+nav a{border:1px solid #c9d8f0;border-radius:99px;padding:3px 12px;text-decoration:none;color:var(--navy);font-size:13px}
+nav a.on{background:var(--navy);color:#fff}
+header{background:var(--navy);color:#fff;border-radius:14px;padding:16px;text-align:center}
+h1{margin:0;font-size:clamp(22px,4vw,36px)}
+header p{margin:4px 0 0;opacity:.9}
+h2{margin:0;font-size:17px;padding:9px 14px;border-radius:12px 12px 0 0}
+section{border:1px solid #cfdcf2;border-radius:13px;margin-top:14px;background:#fff}
+section>h2{background:#e8f1fd;color:var(--navy)}
+.in{padding:12px 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.two>section{margin-top:14px}
+.bad{border-color:#f2b8b8;background:#fff6f6}.bad>h2{background:#fde5e5;color:var(--red)}
+.good{border-color:#b5e0c3;background:#f4fcf6}.good>h2{background:#e0f5e7;color:var(--green)}
+.warm{border-color:#f0d9a6;background:#fffaf0}.warm>h2{background:#fdf0d2;color:var(--amber)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.chain div{flex:1 1 100px;text-align:center;font-size:13px}
+.chain i{display:block;font-style:normal;font-size:30px}
+.verdict{margin-top:10px;border-radius:10px;padding:8px 12px;font-weight:600;text-align:center}
+.bad .verdict{background:#fde5e5;color:var(--red)}.good .verdict{background:#e0f5e7;color:var(--green)}
+.stage{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;padding-bottom:44px}
+.actor{border:2px solid #cfdcf2;border-radius:12px;padding:10px 6px;text-align:center;background:#f8fbff;transition:.25s}
+.actor i{display:block;font-style:normal;font-size:30px}
+.actor b{display:block;font-size:14px}.actor small{color:var(--soft)}
+.actor.from{border-color:var(--blue);background:#e8f1fd}
+.actor.to{border-color:var(--green);background:#e0f5e7;transform:translateY(-4px);box-shadow:0 6px 16px #147a3d33}
+.packet{position:absolute;left:0;top:0;transform:translate(-50%,0);background:var(--navy);color:#fff;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;transition:left .6s ease,top .6s ease}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+button{font:inherit;border:1px solid #b9cbea;background:#fff;color:var(--navy);border-radius:9px;padding:6px 14px;cursor:pointer}
+button:hover{background:#eef4ff}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.dot{width:28px;height:28px;padding:0;border-radius:50%}
+.dot.on{background:var(--navy);color:#fff}
+.say{font-size:17px;min-height:52px}
+.term{display:inline-block;background:#fdf0d2;color:var(--amber);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
+.code{margin-top:8px;border-radius:10px;overflow:hidden;border:1px solid #23385f}
+.code header{border-radius:0;text-align:left;padding:5px 12px;font:12px ui-monospace,Menlo,monospace}
+pre{margin:0;background:#0f1a2e;color:#dbe7ff;padding:8px 0;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace}
+pre span{display:block;padding:0 12px;min-width:max-content}
+pre span.m{background:#3a4d1f;box-shadow:inset 3px 0 #a6e22e}
+pre em{font-style:normal;color:#6f85ad;display:inline-block;width:34px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 8px;border-bottom:1px solid #0001;vertical-align:top;overflow-wrap:anywhere}
+td:first-child{font-weight:600;white-space:nowrap}
+ul{margin:6px 0;padding-left:20px}
+.lab button{margin:0 6px 6px 0}
+.lab button.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+.out{border-radius:10px;padding:10px 12px;background:#eef2f8;min-height:46px}
+.out.ok{background:#e0f5e7;color:#0d5a2c}.out.no{background:#fde5e5;color:#8f1d1d}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.why b{display:block}
+.result{margin-top:14px;background:#e0f5e7;border:1px solid #b5e0c3;border-radius:12px;padding:12px;text-align:center;font-size:17px}
+@media (max-width:480px){.stage{grid-template-columns:1fr 1fr;gap:8px}td:first-child{white-space:normal}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+const D={"slug": "acr-container-apps", "short": "ACR + Container Apps", "title": "From code to a running app", "subtitle": "Azure Container Registry keeps the image. Container Apps runs it.", "bad": {"head": "❌ Traditional way: a server you manage", "items": [["🖥️", "Create a virtual machine"], ["📁", "Copy code onto it"], ["🔧", "Install Python and Node by hand"], ["🔁", "Restart and hope"]], "verdict": "Every server drifts. A bad release means downtime."}, "good": {"head": "✅ What we built: image + revision", "items": [["📦", "Build one image"], ["🗄️", "Push it to ACR"], ["🆕", "Create a revision"], ["🩺", "Send traffic when ready"]], "verdict": "Same image everywhere. The old version serves until the new one is ready."}, "actors": [["⚙️", "GitHub Actions", "builds"], ["🗄️", "ACR", "stores images"], ["📦", "Container Apps", "runs revisions"], ["🩺", "Probes", "/health, /ready"], ["🧑", "User", "HTTPS"]], "steps": [{"from": 0, "to": 0, "packet": "docker build", "say": "The Dockerfile builds the React screens first, then copies them into a Python image. One image holds the whole app.", "term": "Multi-stage build", "code": {"file": "Dockerfile", "first": 1, "lines": ["FROM node:22-slim AS web", "WORKDIR /ui", "COPY frontend/package.json frontend/package-lock.json ./", "RUN npm ci --no-audit --no-fund", "COPY frontend/ ./", "RUN npm run build", "", "FROM python:3.11-slim", "COPY --from=ghcr.io/astral-sh/uv:0.8.17 /uv /usr/local/bin/uv", "WORKDIR /app", "ENV PYTHONUNBUFFERED=1 DATA_DIR=/app/data REPORT_DIR=/app/data/reports", "COPY pyproject.toml requirements.txt README.md ./", "COPY research_and_analyst/ research_and_analyst/", "RUN uv pip install --system --no-cache -r requirements.txt", "COPY --from=web /ui/dist frontend/dist", "EXPOSE 8000", "", "CMD [\"uvicorn\", \"research_and_analyst.api.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]"], "marks": [0, 14, 17]}}, {"from": 0, "to": 1, "packet": "image:commit-SHA", "say": "The image is tagged with the commit SHA and pushed to the registry. You can always tell which code an image holds.", "term": "Immutable tag", "code": {"file": ".github/workflows/deploy-azure.yml", "first": 52, "lines": ["- name: Build and push image", "  run: |", "    az acr login --name \"${{ vars.AZURE_ACR_NAME }}\"", "    IMAGE=${{ vars.AZURE_ACR_NAME }}.azurecr.io/$APP:${{ github.sha }}", "    docker build -t \"$IMAGE\" .", "    docker push \"$IMAGE\"", "    echo \"IMAGE=$IMAGE\" >> \"$GITHUB_ENV\""], "marks": [3, 5]}}, {"from": 0, "to": 2, "packet": "update --image", "say": "The pipeline tells Container Apps to use the new image. That creates a new **revision**, a frozen version of the app.", "term": "Revision", "code": {"file": ".github/workflows/deploy-azure.yml", "first": 65, "lines": ["REVISION=$(az containerapp update -g \"$GROUP\" -n \"$APP\" --image \"$IMAGE\" \\", "  --query properties.latestRevisionName -o tsv)"], "marks": [0]}}, {"from": 1, "to": 2, "packet": "pull image", "say": "The app downloads the image with its own identity, which has only AcrPull. The registry has no admin password.", "term": "Managed identity pull", "code": {"file": "infra/azure/app.bicep", "first": 47, "lines": ["registries: [", "  { server: registry.properties.loginServer, identity: appIdentity.id }", "]"], "marks": [1]}}, {"from": 3, "to": 2, "packet": "are you alive? ready?", "say": "Azure calls the new copy. **Startup** gives it time to boot, **liveness** restarts it if it hangs, **readiness** decides if it may get users.", "term": "Health probes", "code": {"file": "infra/azure/app.bicep", "first": 78, "lines": ["probes: [", "  {", "    type: 'Startup'", "    httpGet: { path: '/health', port: 8000 }", "    periodSeconds: 5", "    failureThreshold: 30", "  }", "  {", "    type: 'Liveness'", "    httpGet: { path: '/health', port: 8000 }", "    periodSeconds: 30", "  }", "  {", "    type: 'Readiness'", "    httpGet: { path: '/ready', port: 8000 }", "    periodSeconds: 10", "  }", "]"], "marks": [2, 8, 13]}}, {"from": 0, "to": 2, "packet": "is it ready yet?", "say": "The pipeline waits until the new revision is the ready one. If it never is, the job fails and the old revision keeps serving.", "term": "Safe rollout", "code": {"file": ".github/workflows/deploy-azure.yml", "first": 67, "lines": ["for attempt in $(seq 1 40); do", "  READY=$(az containerapp show -g \"$GROUP\" -n \"$APP\" --query properties.latestReadyRevisionName -o tsv)", "  if [ \"$READY\" = \"$REVISION\" ]; then echo \"DEPLOYED=true\" >> \"$GITHUB_ENV\"; exit 0; fi", "  sleep 10", "done", "# Container Apps keeps serving the previous revision when a new one never becomes ready.", "echo \"::error::Revision $REVISION did not become ready\"; exit 1"], "marks": [1, 6]}}, {"from": 4, "to": 2, "packet": "https request", "say": "Ingress sends users to the ready revision on port 8000. We keep exactly one replica.", "term": "Ingress and scale", "code": {"file": "infra/azure/app.bicep", "first": 41, "lines": ["ingress: {", "  external: true", "  targetPort: 8000", "  transport: 'auto'", "  allowInsecure: false", "}"], "marks": [1, 2]}}], "config": {"title": "What we configured", "rows": [["Registry", "Basic tier, admin user off"], ["Size", "0.5 vCPU, 1 GiB"], ["Replicas", "min 1, max 1"], ["Revision mode", "Single"], ["Ingress", "External, port 8000, HTTPS only"]], "note": "One replica because SQLite and the research worker live inside the app."}, "analogy": {"title": "cooking on site or a sealed meal box", "bad": ["Server = cooking in every kitchen", ["Each kitchen differs", "Mistakes show up while serving"]], "good": ["Image = sealed meal box", ["Packed once, same everywhere", "The registry is the fridge", "A revision is today's box on the counter"]]}, "lab": {"q": "what do users see?", "options": [["New revision passes its probes", true, "Traffic moves to the new revision. The old one is retired."], ["New revision crashes at start", true, "Users stay on the old revision. The pipeline goes red. We saw this with a wrong storage key (`VolumeMountFailure`)."], ["Set max replicas to 3", false, "Three copies would write one SQLite database and each run its own worker. Do not do this."]]}, "why": [["Repeatable", "The image that was tested is the image that runs."], ["Rollback", "Point the app at an older SHA."], ["No server care", "No operating system to patch yourself."], ["Limit", "One replica means one research job at a time."]], "result": "A push becomes a tagged image, then a revision, and users move to it only when it is ready.", "nav": [["oidc", "OIDC"], ["acr-container-apps", "ACR + Container Apps"], ["key-vault", "Key Vault"], ["azure-files", "Azure Files"], ["monitoring", "Monitor + Log Analytics"]]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+const chain=(c,x)=>`<section class="${c}"><h2>${md(x.head)}</h2><div class="in"><div class="chain">${x.items.map((a,i)=>`<div><i>${a[0]}</i>${i+1}. ${md(a[1])}</div>`).join('')}</div><div class="verdict">${md(x.verdict)}</div></div></section>`;
+$('main').innerHTML=`
+<nav><a href="index.html">All</a>${D.nav.map(n=>`<a href="${n[0]}.html" class="${n[0]===D.slug?'on':''}">${n[1]}</a>`).join('')}</nav>
+<header><h1>${md(D.title)}</h1><p>${md(D.subtitle)}</p></header>
+<div class="two">${chain('bad',D.bad)}${chain('good',D.good)}</div>
+<section><h2>What actually happens, step by step (use ← → keys)</h2><div class="in">
+<div class="stage">${D.actors.map(a=>`<div class="actor"><i>${a[0]}</i><b>${md(a[1])}</b><small>${md(a[2])}</small></div>`).join('')}<div class="packet"></div></div>
+<div class="controls"><button id="prev">← Back</button><button id="next" class="main">Next →</button><button id="play">▶ Play</button><span id="dots">${D.steps.map((_,i)=>`<button class="dot" data-i="${i}">${i+1}</button>`).join(' ')}</span></div>
+<div class="say" aria-live="polite"></div><div id="code"></div></div></section>
+<div class="two">
+<section class="warm"><h2>${md(D.config.title)}</h2><div class="in"><table>${D.config.rows.map(r=>`<tr><td>${md(r[0])}</td><td>${md(r[1])}</td></tr>`).join('')}</table><p>${md(D.config.note)}</p></div></section>
+<section><h2>Analogy: ${md(D.analogy.title)}</h2><div class="in">${[D.analogy.bad,D.analogy.good].map((a,i)=>`<b style="color:var(--${i?'green':'red'})">${md(a[0])}</b><ul>${a[1].map(x=>`<li>${md(x)}</li>`).join('')}</ul>`).join('')}</div></section>
+</div>
+<section class="lab"><h2>Try it: ${md(D.lab.q)}</h2><div class="in">${D.lab.options.map((o,i)=>`<button data-l="${i}">${md(o[0])}</button>`).join('')}<div class="out" aria-live="polite">Pick one and guess the result first.</div></div></section>
+<section><h2>Why it matters, and the limits</h2><div class="in why">${D.why.map(w=>`<div><b>${md(w[0])}</b>${md(w[1])}</div>`).join('')}</div></section>
+<div class="result">✅ <b>Result:</b> ${md(D.result)}</div>`;
+
+let n=0,timer=null;
+const actors=[...document.querySelectorAll('.actor')],packet=$('.packet');
+function place(){
+  const s=D.steps[n],to=actors[s.to],stage=$('.stage');
+  packet.textContent=s.packet;
+  const half=packet.offsetWidth/2;
+  packet.style.left=Math.min(Math.max(to.offsetLeft+to.offsetWidth/2,half),stage.clientWidth-half)+'px';
+  packet.style.top=(to.offsetTop+to.offsetHeight+4)+'px';
+}
+function show(i){
+  n=(i+D.steps.length)%D.steps.length;
+  const s=D.steps[n];
+  actors.forEach((a,k)=>{a.classList.toggle('from',k===s.from&&k!==s.to);a.classList.toggle('to',k===s.to)});
+  $('.say').innerHTML=`<b>Step ${n+1} of ${D.steps.length}.</b> ${md(s.say)} <span class="term">${md(s.term)}</span>`;
+  const c=s.code;
+  $('#code').innerHTML=c?`<div class="code"><header>${esc(c.file)}${c.first?` · lines ${c.first}–${c.first+c.lines.length-1}`:''}</header><pre>${c.lines.map((l,k)=>`<span class="${c.marks.includes(k)?'m':''}">${c.first?`<em>${c.first+k}</em>`:''}${esc(l)||' '}</span>`).join('')}</pre></div>`:'';
+  document.querySelectorAll('.dot').forEach((d,k)=>d.classList.toggle('on',k===n));
+  place();
+}
+const stop=()=>{clearInterval(timer);timer=null;$('#play').textContent='▶ Play'};
+$('#next').onclick=()=>{stop();show(n+1)};
+$('#prev').onclick=()=>{stop();show(n-1)};
+$('#play').onclick=()=>{if(timer)return stop();$('#play').textContent='⏸ Pause';show(n+1);timer=setInterval(()=>show(n+1),4000)};
+$('#dots').onclick=e=>{if(e.target.dataset.i){stop();show(+e.target.dataset.i)}};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();show(n+1)}if(e.key==='ArrowLeft'){stop();show(n-1)}});
+addEventListener('resize',place);
+$('.lab').onclick=e=>{const i=e.target.closest('button')?.dataset.l;if(i===undefined)return;
+  const o=D.lab.options[i],out=$('.out');out.className='out '+(o[1]?'ok':'no');out.innerHTML=(o[1]?'✅ ':'❌ ')+md(o[2]);
+  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===i))};
+show(0);
+</script>
+</body>
+</html>
