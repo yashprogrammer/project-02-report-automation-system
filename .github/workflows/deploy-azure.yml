@@ -2,9 +2,9 @@ name: CI/CD Azure
 
 on:
   push:
-    branches: [main, deploy/azure]
+    branches: [demo/hands-on]
     paths-ignore: ["**.md", "deployment_guide/**"]
-  workflow_dispatch: # "Run workflow" on main or deploy/azure
+  workflow_dispatch: # needs this file on the default branch to show a button
 
 permissions:
   contents: read
