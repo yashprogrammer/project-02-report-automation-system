@@ -118,7 +118,11 @@ def create_app(
         elif (
             request.method in {"POST", "PATCH", "PUT", "DELETE"}
             and origin
-            and origin != str(request.base_url).rstrip("/")
+            and origin.rstrip("/")
+            not in {
+                str(request.base_url).rstrip("/"),
+                (config.public_url or "").rstrip("/"),
+            }
         ):
             response = JSONResponse(
                 {"detail": "Cross-origin requests are blocked."}, status_code=403

@@ -140,7 +140,7 @@ Resources:
         Comment: Research Workbench
         Enabled: true
         HttpVersion: http2and3
-        PriceClass: PriceClass_100
+        PriceClass: PriceClass_200 # includes India and the rest of Asia
         Origins:
           - Id: alb
             DomainName: !GetAtt LoadBalancer.DNSName
@@ -201,7 +201,8 @@ Resources:
             - { Name: COOKIE_SECURE, Value: "true" }
             # The browser-facing address; TLS ends at CloudFront so the app cannot infer it.
             - { Name: PUBLIC_URL, Value: !Sub "https://${Distribution.DomainName}" }
-            # Trust X-Forwarded-For from inside the VPC so rate limits apply per visitor.
+            # Trust the ALB's X-Forwarded-For. The nearest untrusted hop is the CloudFront edge,
+            # so rate limits are shared per edge address rather than per visitor.
             - { Name: FORWARDED_ALLOW_IPS, Value: !Ref VpcCidr }
           Secrets:
             - { Name: GROQ_API_KEY, ValueFrom: !Sub "${SecretArn}:GROQ_API_KEY::" }

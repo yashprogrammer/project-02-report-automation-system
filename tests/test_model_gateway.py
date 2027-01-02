@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -264,3 +265,76 @@ def test_rolling_minute_token_window_waits_for_capacity(monkeypatch):
     window.wait_for_capacity(profile, 3000, budget)
     assert waits == [60.0]
     assert not window.calls
+
+
+def _groq_rejection(generation):
+    class BadRequest(Exception):
+        status_code = 400
+
+        def __init__(self):
+            super().__init__("Bad request")
+            self.body = {
+                "error": {
+                    "code": "tool_use_failed",
+                    "message": "parameters for tool QuerySet did not match schema",
+                    "failed_generation": generation,
+                }
+            }
+
+    return BadRequest()
+
+
+def _groq_gateway(model):
+    profile = ModelConfig(provider="groq", model_name="offline")
+    loader = SimpleNamespace(
+        catalog=SimpleNamespace(llm={"groq": profile}),
+        profile_for=lambda **kw: "groq",
+        load_llm=lambda **kw: model,
+    )
+    return ModelGateway(loader)
+
+
+def test_rejected_tool_call_over_schema_limits_is_trimmed():
+    calls = []
+
+    class Model:
+        def with_structured_output(self, schema, include_raw):
+            return self
+
+        def invoke(self, messages, config):
+            calls.append(messages)
+            queries = ["q" * 309, "two", "three", "four", "five"]
+            raise _groq_rejection(
+                json.dumps({"name": "QuerySet", "arguments": {"queries": queries}})
+            )
+
+    budget = Budget(limits())
+    result = _groq_gateway(Model()).ask("queries", QuerySet, {"topic": "t"}, budget)
+
+    assert len(calls) == 1
+    assert result.queries == ["q" * 300, "two", "three", "four"]
+
+
+def test_rejected_tool_call_that_cannot_be_trimmed_is_asked_again():
+    calls = []
+
+    class Model:
+        def with_structured_output(self, schema, include_raw):
+            return self
+
+        def invoke(self, messages, config):
+            calls.append(messages)
+            if len(calls) == 1:
+                raise _groq_rejection('{"name": "QuerySet", "arguments": {}}')
+            return {
+                "raw": None,
+                "parsed": QuerySet(queries=["Transit network"]),
+                "parsing_error": None,
+            }
+
+    budget = Budget(limits())
+    result = _groq_gateway(Model()).ask("queries", QuerySet, {"topic": "t"}, budget)
+
+    assert result.queries == ["Transit network"]
+    assert [len(messages) for messages in calls] == [2, 3]
+    assert "did not match schema" in calls[1][2].content

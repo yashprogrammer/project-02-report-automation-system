@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     data_dir: Path = ROOT / "data"
     report_dir: Path = ROOT / "generated_report"
     cookie_secure: bool = False
+    # Browser-facing origin when a proxy terminates TLS, e.g. https://app.example.com.
+    public_url: str | None = None
     jwt_secret: SecretStr | None = None
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=7, ge=1, le=30)
