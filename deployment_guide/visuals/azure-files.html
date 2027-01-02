@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Azure Files · Research Workbench</title>
+<style>
+:root{color-scheme:light;--ink:#13233f;--soft:#51617d;--navy:#16315c;--blue:#1769d1;--red:#c62828;--green:#147a3d;--amber:#8a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+nav a{border:1px solid #c9d8f0;border-radius:99px;padding:3px 12px;text-decoration:none;color:var(--navy);font-size:13px}
+nav a.on{background:var(--navy);color:#fff}
+header{background:var(--navy);color:#fff;border-radius:14px;padding:16px;text-align:center}
+h1{margin:0;font-size:clamp(22px,4vw,36px)}
+header p{margin:4px 0 0;opacity:.9}
+h2{margin:0;font-size:17px;padding:9px 14px;border-radius:12px 12px 0 0}
+section{border:1px solid #cfdcf2;border-radius:13px;margin-top:14px;background:#fff}
+section>h2{background:#e8f1fd;color:var(--navy)}
+.in{padding:12px 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.two>section{margin-top:14px}
+.bad{border-color:#f2b8b8;background:#fff6f6}.bad>h2{background:#fde5e5;color:var(--red)}
+.good{border-color:#b5e0c3;background:#f4fcf6}.good>h2{background:#e0f5e7;color:var(--green)}
+.warm{border-color:#f0d9a6;background:#fffaf0}.warm>h2{background:#fdf0d2;color:var(--amber)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.chain div{flex:1 1 100px;text-align:center;font-size:13px}
+.chain i{display:block;font-style:normal;font-size:30px}
+.verdict{margin-top:10px;border-radius:10px;padding:8px 12px;font-weight:600;text-align:center}
+.bad .verdict{background:#fde5e5;color:var(--red)}.good .verdict{background:#e0f5e7;color:var(--green)}
+.stage{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;padding-bottom:44px}
+.actor{border:2px solid #cfdcf2;border-radius:12px;padding:10px 6px;text-align:center;background:#f8fbff;transition:.25s}
+.actor i{display:block;font-style:normal;font-size:30px}
+.actor b{display:block;font-size:14px}.actor small{color:var(--soft)}
+.actor.from{border-color:var(--blue);background:#e8f1fd}
+.actor.to{border-color:var(--green);background:#e0f5e7;transform:translateY(-4px);box-shadow:0 6px 16px #147a3d33}
+.packet{position:absolute;left:0;top:0;transform:translate(-50%,0);background:var(--navy);color:#fff;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;transition:left .6s ease,top .6s ease}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+button{font:inherit;border:1px solid #b9cbea;background:#fff;color:var(--navy);border-radius:9px;padding:6px 14px;cursor:pointer}
+button:hover{background:#eef4ff}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.dot{width:28px;height:28px;padding:0;border-radius:50%}
+.dot.on{background:var(--navy);color:#fff}
+.say{font-size:17px;min-height:52px}
+.term{display:inline-block;background:#fdf0d2;color:var(--amber);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
+.code{margin-top:8px;border-radius:10px;overflow:hidden;border:1px solid #23385f}
+.code header{border-radius:0;text-align:left;padding:5px 12px;font:12px ui-monospace,Menlo,monospace}
+pre{margin:0;background:#0f1a2e;color:#dbe7ff;padding:8px 0;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace}
+pre span{display:block;padding:0 12px;min-width:max-content}
+pre span.m{background:#3a4d1f;box-shadow:inset 3px 0 #a6e22e}
+pre em{font-style:normal;color:#6f85ad;display:inline-block;width:34px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 8px;border-bottom:1px solid #0001;vertical-align:top;overflow-wrap:anywhere}
+td:first-child{font-weight:600;white-space:nowrap}
+ul{margin:6px 0;padding-left:20px}
+.lab button{margin:0 6px 6px 0}
+.lab button.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+.out{border-radius:10px;padding:10px 12px;background:#eef2f8;min-height:46px}
+.out.ok{background:#e0f5e7;color:#0d5a2c}.out.no{background:#fde5e5;color:#8f1d1d}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.why b{display:block}
+.result{margin-top:14px;background:#e0f5e7;border:1px solid #b5e0c3;border-radius:12px;padding:12px;text-align:center;font-size:17px}
+@media (max-width:480px){.stage{grid-template-columns:1fr 1fr;gap:8px}td:first-child{white-space:normal}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+const D={"slug": "azure-files", "short": "Azure Files", "title": "Where the data survives", "subtitle": "Containers are thrown away. The Azure Files share stays.", "bad": {"head": "❌ Data inside the container", "items": [["📦", "App writes to its own disk"], ["🆕", "New release starts a new container"], ["🗑️", "Old disk is gone"]], "verdict": "Accounts, research and reports vanish on every release."}, "good": {"head": "✅ What we built: a mounted share", "items": [["🗄️", "Create a file share"], ["🔌", "Register it in the environment"], ["📂", "Mount it at /app/data"], ["💾", "SQLite and reports live there"]], "verdict": "Replace the container as often as you like. The files stay."}, "actors": [["🐍", "App", "writes files"], ["📂", "/app/data", "mount point"], ["🌐", "SMB, port 445", "network"], ["🗄️", "Azure Files", "share appdata"], ["📦", "New container", "next release"]], "steps": [{"from": 0, "to": 1, "packet": "research.db, reports", "say": "The image tells the app to keep everything under one folder, `/app/data`.", "term": "DATA_DIR", "code": {"file": "Dockerfile", "first": 11, "lines": ["ENV PYTHONUNBUFFERED=1 DATA_DIR=/app/data REPORT_DIR=/app/data/reports"], "marks": [0]}}, {"from": 3, "to": 3, "packet": "create share", "say": "A storage account holds a file share called `appdata`, 5 GiB, stored with three copies in one datacentre.", "term": "Standard LRS", "code": {"file": "infra/azure/bootstrap.bicep", "first": 55, "lines": ["resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {", "  name: 'rwb${suffix}'", "  location: location", "  sku: { name: 'Standard_LRS' }", "  kind: 'StorageV2'", "  properties: {", "    minimumTlsVersion: 'TLS1_2'", "    allowBlobPublicAccess: false", "    supportsHttpsTrafficOnly: true", "  }", "", "  resource files 'fileServices' = {", "    name: 'default'", "", "    resource share 'shares' = {", "      name: 'appdata'", "      properties: { shareQuota: 5 }", "    }", "  }", "}"], "marks": [3, 15, 16]}}, {"from": 2, "to": 3, "packet": "account key", "say": "The Container Apps environment is given the account name and key, once. Apps then refer to it by name.", "term": "Environment storage", "code": {"file": "infra/azure/bootstrap.bicep", "first": 76, "lines": ["resource environmentStorage 'Microsoft.App/managedEnvironments/storages@2024-03-01' = {", "  parent: environment", "  name: 'appdata'", "  properties: {", "    azureFile: {", "      accountName: storage.name", "      accountKey: storage.listKeys().keys[0].value", "      shareName: 'appdata'", "      accessMode: 'ReadWrite'", "    }", "  }", "  dependsOn: [storage::files::share]"], "marks": [6, 8]}}, {"from": 1, "to": 2, "packet": "mount", "say": "The share is mounted into the container. To the app it looks like a normal folder, but each file operation crosses the network using **SMB**, the file-sharing protocol, on **TCP port 445**.", "term": "Volume mount", "code": {"file": "infra/azure/app.bicep", "first": 100, "lines": ["volumes: [", "  {", "    name: 'data'", "    storageType: 'AzureFile'", "    storageName: 'appdata'", "    // nobrl: SMB byte-range locks make SQLite report \"database is locked\".", "    mountOptions: 'nobrl,mfsymlinks,cache=strict'", "  }"], "marks": [4, 6]}}, {"from": 0, "to": 3, "packet": "save (no byte locks)", "say": "SQLite normally asks for byte-range locks, which misbehave on SMB. `nobrl` stops sending them. That is safe only because one copy of the app writes.", "term": "nobrl + rollback journal", "code": {"file": "research_and_analyst/database/db_config.py", "first": 97, "lines": ["# Use rollback journaling for a single instance and its persistent volume.", "conn.execute(\"PRAGMA journal_mode=DELETE\")"], "marks": [1]}}, {"from": 0, "to": 0, "packet": "only one copy", "say": "So the app is pinned to one replica.", "term": "Single writer", "code": {"file": "infra/azure/app.bicep", "first": 98, "lines": ["// SQLite and the in-process worker allow exactly one copy of the app.", "scale: { minReplicas: 1, maxReplicas: 1 }"], "marks": [1]}}, {"from": 4, "to": 3, "packet": "same files", "say": "On the next release a new container mounts the same share and finds the same database.", "term": "State outlives compute", "code": null}], "config": {"title": "What we configured", "rows": [["Share", "`appdata`, SMB, 5 GiB"], ["Mounted at", "`/app/data`"], ["Mount options", "`nobrl,mfsymlinks,cache=strict`"], ["Access", "Storage account key, Read/Write"], ["Backup", "None"]], "note": "Deleting the resource group deletes the share and all data."}, "analogy": {"title": "hotel room or your own suitcase", "bad": ["Container disk = hotel room", ["Check out, and everything left there is cleared"]], "good": ["File share = suitcase", ["Moves to the next room", "Same things inside"]]}, "lab": {"q": "is the data still there?", "options": [["Deploy a new version", true, "The new container mounts the same share."], ["The container crashes and restarts", true, "The files are on the share, not in the container."], ["Wrong storage key in the environment", false, "The app cannot start: `VolumeMountFailure`, mount error(13): Permission denied. The data is safe but unreachable."], ["Delete the resource group", false, "The share goes with it. We keep no backup."]]}, "why": [["Simple", "No database server to run."], ["Durable", "Survives releases and restarts."], ["Limit", "SQLite on a network share allows one writer. To scale out, move to a database server such as PostgreSQL."], ["Add for real use", "Turn on share backup."]], "result": "The container is disposable and the data is not, as long as the share exists.", "nav": [["oidc", "OIDC"], ["acr-container-apps", "ACR + Container Apps"], ["key-vault", "Key Vault"], ["azure-files", "Azure Files"], ["monitoring", "Monitor + Log Analytics"], ["cicd", "CI/CD pipeline"]]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+const chain=(c,x)=>`<section class="${c}"><h2>${md(x.head)}</h2><div class="in"><div class="chain">${x.items.map((a,i)=>`<div><i>${a[0]}</i>${i+1}. ${md(a[1])}</div>`).join('')}</div><div class="verdict">${md(x.verdict)}</div></div></section>`;
+$('main').innerHTML=`
+<nav><a href="index.html">All</a>${D.nav.map(n=>`<a href="${n[0]}.html" class="${n[0]===D.slug?'on':''}">${n[1]}</a>`).join('')}</nav>
+<header><h1>${md(D.title)}</h1><p>${md(D.subtitle)}</p></header>
+<div class="two">${chain('bad',D.bad)}${chain('good',D.good)}</div>
+<section><h2>What actually happens, step by step (use ← → keys)</h2><div class="in">
+<div class="stage">${D.actors.map(a=>`<div class="actor"><i>${a[0]}</i><b>${md(a[1])}</b><small>${md(a[2])}</small></div>`).join('')}<div class="packet"></div></div>
+<div class="controls"><button id="prev">← Back</button><button id="next" class="main">Next →</button><button id="play">▶ Play</button><span id="dots">${D.steps.map((_,i)=>`<button class="dot" data-i="${i}">${i+1}</button>`).join(' ')}</span></div>
+<div class="say" aria-live="polite"></div><div id="code"></div></div></section>
+<div class="two">
+<section class="warm"><h2>${md(D.config.title)}</h2><div class="in"><table>${D.config.rows.map(r=>`<tr><td>${md(r[0])}</td><td>${md(r[1])}</td></tr>`).join('')}</table><p>${md(D.config.note)}</p></div></section>
+<section><h2>Analogy: ${md(D.analogy.title)}</h2><div class="in">${[D.analogy.bad,D.analogy.good].map((a,i)=>`<b style="color:var(--${i?'green':'red'})">${md(a[0])}</b><ul>${a[1].map(x=>`<li>${md(x)}</li>`).join('')}</ul>`).join('')}</div></section>
+</div>
+<section class="lab"><h2>Try it: ${md(D.lab.q)}</h2><div class="in">${D.lab.options.map((o,i)=>`<button data-l="${i}">${md(o[0])}</button>`).join('')}<div class="out" aria-live="polite">Pick one and guess the result first.</div></div></section>
+<section><h2>Why it matters, and the limits</h2><div class="in why">${D.why.map(w=>`<div><b>${md(w[0])}</b>${md(w[1])}</div>`).join('')}</div></section>
+<div class="result">✅ <b>Result:</b> ${md(D.result)}</div>`;
+
+let n=0,timer=null;
+const actors=[...document.querySelectorAll('.actor')],packet=$('.packet');
+function place(){
+  const s=D.steps[n],to=actors[s.to],stage=$('.stage');
+  packet.textContent=s.packet;
+  const half=packet.offsetWidth/2;
+  packet.style.left=Math.min(Math.max(to.offsetLeft+to.offsetWidth/2,half),stage.clientWidth-half)+'px';
+  packet.style.top=(to.offsetTop+to.offsetHeight+4)+'px';
+}
+function show(i){
+  n=(i+D.steps.length)%D.steps.length;
+  const s=D.steps[n];
+  actors.forEach((a,k)=>{a.classList.toggle('from',k===s.from&&k!==s.to);a.classList.toggle('to',k===s.to)});
+  $('.say').innerHTML=`<b>Step ${n+1} of ${D.steps.length}.</b> ${md(s.say)} <span class="term">${md(s.term)}</span>`;
+  const c=s.code;
+  $('#code').innerHTML=c?`<div class="code"><header>${esc(c.file)}${c.first?` · lines ${c.first}–${c.first+c.lines.length-1}`:''}</header><pre>${c.lines.map((l,k)=>`<span class="${c.marks.includes(k)?'m':''}">${c.first?`<em>${c.first+k}</em>`:''}${esc(l)||' '}</span>`).join('')}</pre></div>`:'';
+  document.querySelectorAll('.dot').forEach((d,k)=>d.classList.toggle('on',k===n));
+  place();
+}
+const stop=()=>{clearInterval(timer);timer=null;$('#play').textContent='▶ Play'};
+$('#next').onclick=()=>{stop();show(n+1)};
+$('#prev').onclick=()=>{stop();show(n-1)};
+$('#play').onclick=()=>{if(timer)return stop();$('#play').textContent='⏸ Pause';show(n+1);timer=setInterval(()=>show(n+1),4000)};
+$('#dots').onclick=e=>{if(e.target.dataset.i){stop();show(+e.target.dataset.i)}};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();show(n+1)}if(e.key==='ArrowLeft'){stop();show(n-1)}});
+addEventListener('resize',place);
+$('.lab').onclick=e=>{const i=e.target.closest('button')?.dataset.l;if(i===undefined)return;
+  const o=D.lab.options[i],out=$('.out');out.className='out '+(o[1]?'ok':'no');out.innerHTML=(o[1]?'✅ ':'❌ ')+md(o[2]);
+  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===i))};
+show(0);
+</script>
+</body>
+</html>

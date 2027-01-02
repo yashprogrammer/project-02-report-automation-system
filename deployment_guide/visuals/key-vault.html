@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Key Vault · Research Workbench</title>
+<style>
+:root{color-scheme:light;--ink:#13233f;--soft:#51617d;--navy:#16315c;--blue:#1769d1;--red:#c62828;--green:#147a3d;--amber:#8a5a00}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+nav a{border:1px solid #c9d8f0;border-radius:99px;padding:3px 12px;text-decoration:none;color:var(--navy);font-size:13px}
+nav a.on{background:var(--navy);color:#fff}
+header{background:var(--navy);color:#fff;border-radius:14px;padding:16px;text-align:center}
+h1{margin:0;font-size:clamp(22px,4vw,36px)}
+header p{margin:4px 0 0;opacity:.9}
+h2{margin:0;font-size:17px;padding:9px 14px;border-radius:12px 12px 0 0}
+section{border:1px solid #cfdcf2;border-radius:13px;margin-top:14px;background:#fff}
+section>h2{background:#e8f1fd;color:var(--navy)}
+.in{padding:12px 14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}
+.two>section{margin-top:14px}
+.bad{border-color:#f2b8b8;background:#fff6f6}.bad>h2{background:#fde5e5;color:var(--red)}
+.good{border-color:#b5e0c3;background:#f4fcf6}.good>h2{background:#e0f5e7;color:var(--green)}
+.warm{border-color:#f0d9a6;background:#fffaf0}.warm>h2{background:#fdf0d2;color:var(--amber)}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start}
+.chain div{flex:1 1 100px;text-align:center;font-size:13px}
+.chain i{display:block;font-style:normal;font-size:30px}
+.verdict{margin-top:10px;border-radius:10px;padding:8px 12px;font-weight:600;text-align:center}
+.bad .verdict{background:#fde5e5;color:var(--red)}.good .verdict{background:#e0f5e7;color:var(--green)}
+.stage{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px;padding-bottom:44px}
+.actor{border:2px solid #cfdcf2;border-radius:12px;padding:10px 6px;text-align:center;background:#f8fbff;transition:.25s}
+.actor i{display:block;font-style:normal;font-size:30px}
+.actor b{display:block;font-size:14px}.actor small{color:var(--soft)}
+.actor.from{border-color:var(--blue);background:#e8f1fd}
+.actor.to{border-color:var(--green);background:#e0f5e7;transform:translateY(-4px);box-shadow:0 6px 16px #147a3d33}
+.packet{position:absolute;left:0;top:0;transform:translate(-50%,0);background:var(--navy);color:#fff;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;transition:left .6s ease,top .6s ease}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+button{font:inherit;border:1px solid #b9cbea;background:#fff;color:var(--navy);border-radius:9px;padding:6px 14px;cursor:pointer}
+button:hover{background:#eef4ff}
+button.main{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.dot{width:28px;height:28px;padding:0;border-radius:50%}
+.dot.on{background:var(--navy);color:#fff}
+.say{font-size:17px;min-height:52px}
+.term{display:inline-block;background:#fdf0d2;color:var(--amber);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600}
+.code{margin-top:8px;border-radius:10px;overflow:hidden;border:1px solid #23385f}
+.code header{border-radius:0;text-align:left;padding:5px 12px;font:12px ui-monospace,Menlo,monospace}
+pre{margin:0;background:#0f1a2e;color:#dbe7ff;padding:8px 0;overflow-x:auto;font:12.5px/1.6 ui-monospace,Menlo,monospace}
+pre span{display:block;padding:0 12px;min-width:max-content}
+pre span.m{background:#3a4d1f;box-shadow:inset 3px 0 #a6e22e}
+pre em{font-style:normal;color:#6f85ad;display:inline-block;width:34px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:5px 8px;border-bottom:1px solid #0001;vertical-align:top;overflow-wrap:anywhere}
+td:first-child{font-weight:600;white-space:nowrap}
+ul{margin:6px 0;padding-left:20px}
+.lab button{margin:0 6px 6px 0}
+.lab button.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+.out{border-radius:10px;padding:10px 12px;background:#eef2f8;min-height:46px}
+.out.ok{background:#e0f5e7;color:#0d5a2c}.out.no{background:#fde5e5;color:#8f1d1d}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.why b{display:block}
+.result{margin-top:14px;background:#e0f5e7;border:1px solid #b5e0c3;border-radius:12px;padding:12px;text-align:center;font-size:17px}
+@media (max-width:480px){.stage{grid-template-columns:1fr 1fr;gap:8px}td:first-child{white-space:normal}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+const D={"slug": "key-vault", "short": "Key Vault", "title": "How Key Vault keeps the API keys", "subtitle": "One secret, one home. The app gets it by reference.", "bad": {"head": "❌ The keys should not live here", "items": [["🐙", "Git repository"], ["📄", "Workflow or Bicep file"], ["🐳", "Docker image"], ["📝", "A committed .env file"]], "verdict": "Copied with every clone, and kept in history."}, "good": {"head": "✅ What we built", "items": [["🗝️", "Keys stored in the vault"], ["🤖", "App identity may read them"], ["🔗", "App holds only a link"], ["🌱", "Value appears as an env variable"]], "verdict": "The code and the image never contain a key."}, "actors": [["🧑‍💻", "You", "set the keys once"], ["🗝️", "Key Vault", "rwbkv…"], ["🤖", "App identity", "Secrets User"], ["📦", "Container App", "references"], ["🐍", "FastAPI", "reads env"]], "steps": [{"from": 0, "to": 1, "packet": "groq, tavily, jwt", "say": "At the first deployment your keys go in as **secure parameters** and are written into the vault.", "term": "Secure parameter", "code": {"file": "infra/azure/bootstrap.bicep", "first": 97, "lines": ["resource vault 'Microsoft.KeyVault/vaults@2023-07-01' = {", "  name: 'rwbkv${suffix}'", "  location: location", "  properties: {", "    tenantId: subscription().tenantId", "    sku: { family: 'A', name: 'standard' }", "    enableRbacAuthorization: true", "    softDeleteRetentionInDays: 7", "  }", "", "  resource groq 'secrets' = {", "    name: 'groq-api-key'", "    properties: { value: groqApiKey }", "  }", "", "  resource tavily 'secrets' = {", "    name: 'tavily-api-key'", "    properties: { value: tavilyApiKey }", "  }", "", "  resource jwt 'secrets' = {", "    name: 'jwt-secret'", "    properties: { value: jwtSecret }", "  }", "}"], "marks": [6, 11, 21]}}, {"from": 2, "to": 1, "packet": "may I read?", "say": "Only an identity with a role can read. The app's identity gets **Key Vault Secrets User**, on this vault only.", "term": "Azure RBAC", "code": {"file": "infra/azure/bootstrap.bicep", "first": 159, "lines": ["resource appReadsSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = {", "  name: guid(vault.id, appIdentity.id, keyVaultSecretsUser)", "  scope: vault", "  properties: {", "    principalId: appIdentity.properties.principalId", "    principalType: 'ServicePrincipal'", "    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUser)", "  }", "}"], "marks": [1, 2, 6]}}, {"from": 3, "to": 1, "packet": "secret URL", "say": "The container app stores a link to each secret, not its value, and says which identity to use.", "term": "Key Vault reference", "code": {"file": "infra/azure/app.bicep", "first": 50, "lines": ["secrets: [", "  for secret in ['groq-api-key', 'tavily-api-key', 'jwt-secret']: {", "    name: secret", "    keyVaultUrl: '${vault.properties.vaultUri}secrets/${secret}'", "    identity: appIdentity.id", "  }", "]"], "marks": [3, 4]}}, {"from": 1, "to": 3, "packet": "value", "say": "Azure fetches the value with the app identity. The link has no version, so the latest version is used.", "term": "Versionless reference", "code": null}, {"from": 3, "to": 4, "packet": "GROQ_API_KEY=…", "say": "The value reaches the program as an environment variable. The code just reads it.", "term": "secretRef", "code": {"file": "infra/azure/app.bicep", "first": 71, "lines": ["{ name: 'GROQ_API_KEY', secretRef: 'groq-api-key' }", "{ name: 'TAVILY_API_KEY', secretRef: 'tavily-api-key' }", "{ name: 'JWT_SECRET', secretRef: 'jwt-secret' }"], "marks": [0, 1, 2]}}, {"from": 0, "to": 1, "packet": "new key version", "say": "To rotate, save a new version in the vault. Azure picks it up within about 30 minutes and restarts the revision. No rebuild.", "term": "Rotation", "code": null}], "config": {"title": "What we configured", "rows": [["Secrets", "`groq-api-key`, `tavily-api-key`, `jwt-secret`"], ["Permission model", "Azure role-based access"], ["App role", "Key Vault Secrets User"], ["GitHub identity", "No role on the vault"], ["Soft delete", "7 days"]], "note": "Even the subscription Owner needs a data role before they can see secret values."}, "analogy": {"title": "sticky note or bank locker", "bad": ["Key in code = note on the desk", ["Everyone who passes can copy it"]], "good": ["Vault = bank locker", ["You carry only the locker number", "The bank checks who you are", "Change the contents, the number stays"]]}, "lab": {"q": "who can read the Groq key?", "options": [["The running app", true, "It has Key Vault Secrets User through its identity."], ["Someone who clones the repo", false, "The repository holds only secret **names**."], ["The GitHub pipeline, asking the vault", false, "Its identity has no vault role. But it ships the code that receives the key, so protect the deploy branch."], ["Owner with no data role", false, "They see “not authorized” until they add a role to themselves (an Owner can do that)."]]}, "why": [["One place to change", "Rotate in the vault, not in code."], ["Small access", "One role, one vault."], ["Not switched on", "We did not turn on vault audit logs, so reads are not recorded."], ["Careful", "Running bootstrap again writes a new `jwt-secret` and signs everyone out."]], "result": "The keys live only in Key Vault. Git, the image and the templates hold names, not values.", "nav": [["oidc", "OIDC"], ["acr-container-apps", "ACR + Container Apps"], ["key-vault", "Key Vault"], ["azure-files", "Azure Files"], ["monitoring", "Monitor + Log Analytics"], ["cicd", "CI/CD pipeline"]]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const md=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+const chain=(c,x)=>`<section class="${c}"><h2>${md(x.head)}</h2><div class="in"><div class="chain">${x.items.map((a,i)=>`<div><i>${a[0]}</i>${i+1}. ${md(a[1])}</div>`).join('')}</div><div class="verdict">${md(x.verdict)}</div></div></section>`;
+$('main').innerHTML=`
+<nav><a href="index.html">All</a>${D.nav.map(n=>`<a href="${n[0]}.html" class="${n[0]===D.slug?'on':''}">${n[1]}</a>`).join('')}</nav>
+<header><h1>${md(D.title)}</h1><p>${md(D.subtitle)}</p></header>
+<div class="two">${chain('bad',D.bad)}${chain('good',D.good)}</div>
+<section><h2>What actually happens, step by step (use ← → keys)</h2><div class="in">
+<div class="stage">${D.actors.map(a=>`<div class="actor"><i>${a[0]}</i><b>${md(a[1])}</b><small>${md(a[2])}</small></div>`).join('')}<div class="packet"></div></div>
+<div class="controls"><button id="prev">← Back</button><button id="next" class="main">Next →</button><button id="play">▶ Play</button><span id="dots">${D.steps.map((_,i)=>`<button class="dot" data-i="${i}">${i+1}</button>`).join(' ')}</span></div>
+<div class="say" aria-live="polite"></div><div id="code"></div></div></section>
+<div class="two">
+<section class="warm"><h2>${md(D.config.title)}</h2><div class="in"><table>${D.config.rows.map(r=>`<tr><td>${md(r[0])}</td><td>${md(r[1])}</td></tr>`).join('')}</table><p>${md(D.config.note)}</p></div></section>
+<section><h2>Analogy: ${md(D.analogy.title)}</h2><div class="in">${[D.analogy.bad,D.analogy.good].map((a,i)=>`<b style="color:var(--${i?'green':'red'})">${md(a[0])}</b><ul>${a[1].map(x=>`<li>${md(x)}</li>`).join('')}</ul>`).join('')}</div></section>
+</div>
+<section class="lab"><h2>Try it: ${md(D.lab.q)}</h2><div class="in">${D.lab.options.map((o,i)=>`<button data-l="${i}">${md(o[0])}</button>`).join('')}<div class="out" aria-live="polite">Pick one and guess the result first.</div></div></section>
+<section><h2>Why it matters, and the limits</h2><div class="in why">${D.why.map(w=>`<div><b>${md(w[0])}</b>${md(w[1])}</div>`).join('')}</div></section>
+<div class="result">✅ <b>Result:</b> ${md(D.result)}</div>`;
+
+let n=0,timer=null;
+const actors=[...document.querySelectorAll('.actor')],packet=$('.packet');
+function place(){
+  const s=D.steps[n],to=actors[s.to],stage=$('.stage');
+  packet.textContent=s.packet;
+  const half=packet.offsetWidth/2;
+  packet.style.left=Math.min(Math.max(to.offsetLeft+to.offsetWidth/2,half),stage.clientWidth-half)+'px';
+  packet.style.top=(to.offsetTop+to.offsetHeight+4)+'px';
+}
+function show(i){
+  n=(i+D.steps.length)%D.steps.length;
+  const s=D.steps[n];
+  actors.forEach((a,k)=>{a.classList.toggle('from',k===s.from&&k!==s.to);a.classList.toggle('to',k===s.to)});
+  $('.say').innerHTML=`<b>Step ${n+1} of ${D.steps.length}.</b> ${md(s.say)} <span class="term">${md(s.term)}</span>`;
+  const c=s.code;
+  $('#code').innerHTML=c?`<div class="code"><header>${esc(c.file)}${c.first?` · lines ${c.first}–${c.first+c.lines.length-1}`:''}</header><pre>${c.lines.map((l,k)=>`<span class="${c.marks.includes(k)?'m':''}">${c.first?`<em>${c.first+k}</em>`:''}${esc(l)||' '}</span>`).join('')}</pre></div>`:'';
+  document.querySelectorAll('.dot').forEach((d,k)=>d.classList.toggle('on',k===n));
+  place();
+}
+const stop=()=>{clearInterval(timer);timer=null;$('#play').textContent='▶ Play'};
+$('#next').onclick=()=>{stop();show(n+1)};
+$('#prev').onclick=()=>{stop();show(n-1)};
+$('#play').onclick=()=>{if(timer)return stop();$('#play').textContent='⏸ Pause';show(n+1);timer=setInterval(()=>show(n+1),4000)};
+$('#dots').onclick=e=>{if(e.target.dataset.i){stop();show(+e.target.dataset.i)}};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'){stop();show(n+1)}if(e.key==='ArrowLeft'){stop();show(n-1)}});
+addEventListener('resize',place);
+$('.lab').onclick=e=>{const i=e.target.closest('button')?.dataset.l;if(i===undefined)return;
+  const o=D.lab.options[i],out=$('.out');out.className='out '+(o[1]?'ok':'no');out.innerHTML=(o[1]?'✅ ':'❌ ')+md(o[2]);
+  document.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===i))};
+show(0);
+</script>
+</body>
+</html>
